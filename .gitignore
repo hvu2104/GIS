@@ -1,0 +1,19 @@
+# Python virtual environment
+backend/.venv/
+backend/__pycache__/
+*.pyc
+
+# Database
+backend/history.db
+
+# Node dependencies and build files
+frontend/node_modules/
+frontend/dist/
+
+# Large model files (GitHub file limit is 100MB)
+*.keras
+
+# Local environment and IDE settings
+.vscode/
+.idea/
+.DS_Store
