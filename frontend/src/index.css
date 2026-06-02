@@ -1,165 +1,37 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-:root {
-  font-family: 'Outfit', 'Roboto', 'Inter', system-ui, sans-serif;
-  color-scheme: light;
-  background-color: #EEF4FA; /* Very light blue-gray background */
+@theme {
+  --color-primary: #059669;
+  --color-primary-dark: #047857;
+  --color-bg-light: #f9fafb;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
-  background-color: #EEF4FA;
-  color: #1E293B; /* Dark blue-black text */
-  overflow-x: hidden;
-  line-height: 1.5; /* Spacious line height */
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar in Monochromatic Blue style */
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* Custom scrollbar for better look */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #EEF4FA;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D0DBE5;
-  border-radius: 999px;
+  background: #cbd5e1;
+  border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3B82F6;
-}
-
-/* Material design elements */
-
-/* Main Container: No rounding for the outer page container */
-.m3-main-container {
-  background-color: #EEF4FA;
-  padding: 32px;
-}
-
-/* Card Background: Pure White, Soft Shadow, No border */
-.m3-card {
-  background-color: #FFFFFF;
-  border: none !important;
-  border-radius: 24px; /* Cozy corner rounding */
-  box-shadow: 0 10px 30px rgba(165, 185, 205, 0.25), 0 2px 8px rgba(165, 185, 205, 0.1);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  padding: 24px; /* Standard Card Spacing */
-}
-.m3-card:hover {
-  box-shadow: 0 20px 45px rgba(165, 185, 205, 0.4), 0 4px 15px rgba(165, 185, 205, 0.15);
-  transform: translateY(-2px);
-}
-
-/* Navigation active item: Classic Blue/Dark Blue (#1E40AF) */
-.m3-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 24px;
-  border-radius: 999px; /* Pill-shape */
-  font-size: 14px;
-  font-weight: 500;
-  color: #64748B; /* Medium gray */
-  transition: all 0.25s ease;
-  cursor: pointer;
-  text-align: left;
-}
-.m3-nav-item:hover {
-  background-color: #E2ECF5;
-  color: #1E293B;
-}
-.m3-nav-item.active {
-  background-color: #1E40AF; /* Classic Blue */
-  color: #FFFFFF;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(30, 64, 175, 0.25);
-}
-
-/* Contained Button - Bright Blue/Electric Blue (#1D4ED8) with Full Radius */
-.m3-btn-primary {
-  background-color: #1D4ED8; /* Bright Blue */
-  color: #FFFFFF;
-  padding: 12px 28px;
-  border-radius: 999px; /* Pill-shape */
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
-  transition: all 0.25s ease;
-  cursor: pointer;
-  border: none;
-}
-.m3-btn-primary:hover:not(:disabled) {
-  background-color: #1E40AF; /* Classic Blue on hover */
-  box-shadow: 0 8px 20px rgba(30, 64, 175, 0.35);
-  transform: translateY(-1px);
-}
-.m3-btn-primary:disabled {
-  background-color: #E2ECF5;
-  color: #94A3B8;
-  box-shadow: none;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* Outlined Button with Full Radius */
-.m3-btn-outlined {
-  border: 1px solid #DADCE0;
-  color: #1D4ED8;
-  background-color: #FFFFFF;
-  padding: 12px 28px;
-  border-radius: 999px; /* Pill-shape */
-  font-size: 14px;
-  font-weight: 600;
-  transition: all 0.25s ease;
-  cursor: pointer;
-}
-.m3-btn-outlined:hover:not(:disabled) {
-  background-color: #EEF4FA;
-  border-color: #1D4ED8;
-}
-
-/* Onboarding tasks styling in Classic Blue */
-.m3-onboarding-task {
-  background-color: #1E40AF;
-  color: #FFFFFF;
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 0 8px 24px rgba(30, 64, 175, 0.2);
-}
-
-/* Scanning laser with Electric Blue glow */
-@keyframes laser-scan {
-  0% { top: 0%; }
-  100% { top: 100%; }
-}
-.m3-scanline {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background: #3B82F6;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
-  animation: laser-scan 2.2s infinite linear;
-  pointer-events: none;
-}
-
-/* Pulse indicator with Classic Blue glow */
-@keyframes m3-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(30, 64, 175, 0.4);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(30, 64, 175, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(30, 64, 175, 0);
-  }
-}
-.m3-pulse {
-  animation: m3-pulse 2s infinite;
+  background: #94a3b8;
 }

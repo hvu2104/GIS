@@ -7,6 +7,7 @@ backend/__pycache__/
 backend/history.db
 
 # Node dependencies and build files
+node_modules/
 frontend/node_modules/
 frontend/dist/
 

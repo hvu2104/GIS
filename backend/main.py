@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 # We load tensorflow dynamically or check for it
 try:
+    import os
     import tensorflow as tf
     TENSORFLOW_AVAILABLE = True
 except ImportError:
@@ -91,97 +92,26 @@ CLASS_COLORS = np.array([
 ], dtype=np.uint8)
 
 # Load the local keras model
-MODEL_PATH = "d:/NDVI/mobilenet_14classes_patched.keras"
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "mobilenet_14classes_patched.keras")
 model = None
 
 @app.on_event("startup")
 def load_model():
     global model
     if not TENSORFLOW_AVAILABLE:
-        print("TensorFlow not installed. Running in Mock/Simulated Model mode.")
+        print("TensorFlow not installed. Cannot load model.")
         return
     
     if os.path.exists(MODEL_PATH):
         try:
             print(f"Loading Keras model from {MODEL_PATH} using tf.keras...")
             model = tf.keras.models.load_model(MODEL_PATH, compile=False)
-            print("Keras model loaded successfully using tf.keras!")
+            print("Keras model loaded successfully!")
         except Exception as e:
-            print(f"Error loading model with tf.keras: {e}")
-            try:
-                print("Trying fallback load with tf_keras...")
-                import tf_keras
-                model = tf_keras.models.load_model(MODEL_PATH, compile=False)
-                print("Keras model loaded successfully using tf_keras!")
-            except Exception as e2:
-                print(f"Error loading model using tf_keras: {e2}")
-                print("Falling back to Mock/Simulated Model mode.")
+            print(f"Error loading model: {e}")
     else:
-        print(f"Model file not found at {MODEL_PATH}. Running in Mock/Simulated Model mode.")
+        print(f"Model file not found at {MODEL_PATH}.")
 
-def mock_prediction(img, img_shape=(256, 256)):
-    """
-    Generates a highly realistic mock segmentation mask for satellite imagery.
-    Uses the image content hash as a seed to ensure different inputs produce different outputs.
-    """
-    h, w = img_shape
-    mask = np.zeros((h, w), dtype=np.uint8)
-    
-    # Calculate a seed based on the input image to make the mock output dynamic!
-    seed_val = int(np.sum(img)) % 100000
-    np.random.seed(seed_val)
-    
-    # Generate some organic shapes using Perlin-noise approximation (sine/cosine waves)
-    # Add a random offset based on the seed
-    offset_x = (seed_val % 100) / 10.0
-    offset_y = ((seed_val // 100) % 100) / 10.0
-    
-    x = np.linspace(offset_x, offset_x + 10, w)
-    y = np.linspace(offset_y, offset_y + 10, h)
-    X, Y = np.meshgrid(x, y)
-    
-    # Create river (deep blue: class 12) flowing diagonally
-    river_val = np.sin(X * 0.5 + Y * 0.3) + np.cos(X * 0.2 - Y * 0.4)
-    river_mask = (river_val > 1.1) & (river_val < 1.4)
-    
-    # Create urban/residential centers (orange/coral: class 2 and 3)
-    urban_val = np.sin(X * 1.5) * np.cos(Y * 1.5)
-    urban_mask = (urban_val > 0.6)
-    rural_mask = (urban_val < -0.6)
-    
-    # Create farmland / paddy field zones (class 5 & 6)
-    farmland_val = np.sin(X * 0.8) + np.cos(Y * 0.8)
-    paddy_mask = (farmland_val > 0.2) & (farmland_val < 0.8)
-    farmland_mask = (farmland_val >= 0.8) & (farmland_val < 1.3)
-    
-    # Create woodlands & grasslands (class 8, 9, 10)
-    forest_mask = (farmland_val < -0.4)
-    shrub_mask = (farmland_val >= -0.4) & (farmland_val < 0.0)
-    grassland_mask = (farmland_val >= 0.0) & (farmland_val < 0.2)
-    
-    # Apply layers
-    mask[forest_mask] = 8
-    mask[shrub_mask] = 9
-    mask[grassland_mask] = 10
-    mask[paddy_mask] = 5
-    mask[farmland_mask] = 6
-    mask[urban_mask] = 2
-    mask[rural_mask] = 3
-    mask[river_mask] = 12
-    
-    # Add a pond (class 13)
-    pond_dist = (X - (offset_x + 3))**2 + (Y - (offset_y + 7))**2
-    mask[pond_dist < 0.5] = 13
-    
-    # Add some industrial zone (class 1)
-    ind_dist = (X - (offset_x + 8))**2 + (Y - (offset_y + 2))**2
-    mask[ind_dist < 0.8] = 1
-    
-    # Add some traffic land (class 4) representing a road crossing
-    road_mask = (np.abs(X + Y - (offset_x + offset_y + 10)) < 0.15) & (~river_mask)
-    mask[road_mask] = 4
-    
-    return mask
 
 @app.post("/api/analyze")
 async def analyze_image(
@@ -204,18 +134,17 @@ async def analyze_image(
         img_resized = cv2.resize(img_rgb, (256, 256))
         
         # 1. LAND COVER SEGMENTATION MASK PREDICTION
-        if model is not None:
-            # Preprocess for model: normalize to [0, 1]
-            img_input = img_resized.astype(np.float32) / 255.0
-            img_batch = np.expand_dims(img_input, axis=0)
+        if model is None:
+            raise HTTPException(status_code=500, detail="AI Model is not loaded. Please check server logs.")
             
-            # Predict
-            predictions = model.predict(img_batch)[0]
-            # predictions is shape (256, 256, 14)
-            mask = np.argmax(predictions, axis=-1).astype(np.uint8)
-        else:
-            # Fallback to realistic mock mask generator if model not loaded
-            mask = mock_prediction(img_resized, (256, 256))
+        # Preprocess for model: normalize to [0, 1]
+        img_input = img_resized.astype(np.float32) / 255.0
+        img_batch = np.expand_dims(img_input, axis=0)
+        
+        # Predict
+        predictions = model.predict(img_batch)[0]
+        # predictions is shape (256, 256, 14)
+        mask = np.argmax(predictions, axis=-1).astype(np.uint8)
             
         # Colorize the mask
         color_mask = CLASS_COLORS[mask]
@@ -293,9 +222,7 @@ async def analyze_image(
         for c in range(14):
             cnt = int(np.sum(mask == c))
             area_m2 = cnt * pixel_area_m2
-            area_ha = area_m2 / 10,000.0  # 1 Hectare = 10,000 m2
-            # Wait, 10,000.0 was written as 10,000.0. To avoid tuple in division let's make it 10000.0
-            area_ha = area_m2 / 10000.0
+            area_ha = area_m2 / 10000.0  # 1 Hectare = 10,000 m2
             pct = (cnt / float(total_pixels)) * 100.0
             class_stats.append({
                 "class_index": c,
